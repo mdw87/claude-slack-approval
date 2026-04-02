@@ -6,11 +6,12 @@ A lightweight server that routes [Claude Code](https://docs.anthropic.com/en/doc
 
 ## How it works
 
-1. Claude Code fires a `PermissionRequest` hook that sends a POST to this server.
-2. The server posts an interactive message to a configured Slack channel.
-3. A human clicks **Approve** or **Deny** in Slack.
-4. The server responds to Claude Code with the decision.
-5. If no one responds within the timeout (default 5 minutes), the request is auto-denied.
+1. You start a simple node.js server by running `npm start` in this repo, and use ngrok to make it available to Slack
+2. Claude Code fires a `PermissionRequest` hook that sends a POST to this server.
+3. The server posts an interactive message to a configured Slack channel.
+4. A human clicks **Approve** or **Deny** in Slack.
+5. The server responds to Claude Code with the decision.
+6. If no one responds within the timeout (default 5 minutes), the request is auto-denied.
 
 ## Quick Setup
 
