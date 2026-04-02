@@ -15,21 +15,35 @@ A lightweight server that routes [Claude Code](https://docs.anthropic.com/en/doc
 ## Prerequisites
 
 - **Node.js** 18+
-- A **Slack App** with:
-  - A Bot Token (`xoxb-...`) with `chat:write` permissions
-  - **Interactivity** enabled, with the Request URL pointed at `<your-server>/slack/actions`
+- A **Slack App** (setup instructions below)
 
 ## Setup
 
-### 1. Clone and install
+### 1. Create a Slack App
+
+1. Go to [api.slack.com/apps](https://api.slack.com/apps) and click **Create New App**.
+2. Choose **From scratch**, give it a name (e.g. "Claude Approvals"), and select your workspace.
+3. Under **OAuth & Permissions**, scroll to **Bot Token Scopes** and add:
+   - `chat:write` — to post approval messages
+   - `chat:write.public` — to post to channels without being invited
+4. Click **Install to Workspace** at the top of the OAuth & Permissions page and authorize the app.
+5. Copy the **Bot User OAuth Token** (`xoxb-...`) — this is your `SLACK_BOT_TOKEN`.
+
+### 2. Get the Slack Channel ID
+
+1. Open Slack and navigate to the channel where you want approval messages posted.
+2. Click the channel name at the top to open channel details.
+3. At the bottom of the details panel, you'll see the **Channel ID** (e.g. `C0123456789`) — copy it. This is your `SLACK_CHANNEL_ID`.
+
+### 3. Clone and install
 
 ```bash
-git clone https://github.com/yourusername/claude-slack-approval.git
+git clone https://github.com/mdw87/claude-slack-approval.git
 cd claude-slack-approval
 npm install
 ```
 
-### 2. Configure environment
+### 4. Configure environment
 
 ```bash
 cp .env.example .env
@@ -45,14 +59,33 @@ Edit `.env` with your values:
 | `WEBHOOK_PORT` | Port the server listens on | `3456` |
 | `APPROVAL_TIMEOUT_MS` | Auto-deny timeout in milliseconds | `300000` (5 min) |
 
-### 3. Build and start
+Pick any string for `APPROVAL_SECRET` — it just needs to match between your `.env` and your Claude Code hook config. You can generate one with:
+
+```bash
+openssl rand -hex 16
+```
+
+### 5. Build and start
 
 ```bash
 npm run build
 npm start
 ```
 
-### 4. Configure Claude Code hook
+### 6. Enable Slack Interactivity
+
+Slack needs to reach your `/slack/actions` endpoint to deliver button clicks.
+
+1. If running locally, start a tunnel like [ngrok](https://ngrok.com/):
+   ```bash
+   ngrok http 3456
+   ```
+2. Go back to your Slack app at [api.slack.com/apps](https://api.slack.com/apps).
+3. Under **Interactivity & Shortcuts**, toggle **Interactivity** on.
+4. Set the **Request URL** to `https://<your-ngrok-url>/slack/actions` (or your production URL).
+5. Click **Save Changes**.
+
+### 7. Configure Claude Code hook
 
 Add this to your Claude Code [hooks configuration](https://docs.anthropic.com/en/docs/claude-code/hooks) (`.claude/settings.json` or `~/.claude/settings.json`):
 
@@ -71,16 +104,6 @@ Add this to your Claude Code [hooks configuration](https://docs.anthropic.com/en
   }
 }
 ```
-
-### 5. Expose to Slack (for interactivity)
-
-Slack needs to reach your `/slack/actions` endpoint. For local development, use a tunnel like [ngrok](https://ngrok.com/):
-
-```bash
-ngrok http 3456
-```
-
-Then set your Slack app's **Interactivity Request URL** to `https://<your-ngrok-url>/slack/actions`.
 
 ## API
 
