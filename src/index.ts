@@ -29,7 +29,6 @@ const slack = new WebClient(SLACK_BOT_TOKEN);
 
 interface PendingApproval {
   resolve: (approved: boolean) => void;
-  req: express.Request;
   channelId: string;
   messageTs: string;
   timeout: NodeJS.Timeout;
@@ -71,7 +70,6 @@ function formatInput(input: unknown): string {
 
 async function requestApproval(
   requestId: string,
-  req: express.Request,
   toolName: string,
   input: unknown
 ): Promise<boolean> {
@@ -91,10 +89,7 @@ async function requestApproval(
     },
     {
       type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `*Input:*\n\`\`\`${inputText}\`\`\``,
-      },
+      text: { type: "mrkdwn", text: `*Input:*\n\`\`\`${inputText}\`\`\`` },
     },
     {
       type: "actions",
@@ -153,10 +148,7 @@ async function requestApproval(
           blocks: [
             {
               type: "section",
-              text: {
-                type: "mrkdwn",
-                text: "⏱️ *Timed out* — auto-denied",
-              },
+              text: { type: "mrkdwn", text: "⏱️ *Timed out* — auto-denied" },
             },
           ],
         })
@@ -165,7 +157,7 @@ async function requestApproval(
         );
     }, APPROVAL_TIMEOUT_MS);
 
-    pending.set(requestId, { resolve, req, channelId, messageTs, timeout });
+    pending.set(requestId, { resolve, channelId, messageTs, timeout });
   });
 
   resolved.set(requestId, { channelId, messageTs });
@@ -220,7 +212,7 @@ app.post("/permission-request", requireAuth, async (req, res) => {
   });
 
   try {
-    const approved = await requestApproval(requestId, req, tool_name, tool_input);
+    const approved = await requestApproval(requestId, tool_name, tool_input);
 
     console.log(
       `[slack-approval] Decision for ${tool_name}: ${approved ? "APPROVED" : "DENIED"}`
@@ -260,7 +252,7 @@ app.post("/slack/actions", (req, res) => {
   const [decision, requestId] = (action.value as string).split(":");
   const entry = pending.get(requestId);
 
-  // Request already resolved (e.g. timed out)
+  // Request already resolved (e.g. timed out or approved via CLI)
   if (!entry) {
     const prior = resolved.get(requestId);
     if (!prior) return;
@@ -288,49 +280,21 @@ app.post("/slack/actions", (req, res) => {
   clearTimeout(entry.timeout);
   pending.delete(requestId);
 
-  // If Claude Code's connection is already gone, the user approved via CLI
-  if (entry.req.destroyed) {
-    resolved.set(requestId, {
-      channelId: entry.channelId,
-      messageTs: entry.messageTs,
-    });
-    entry.resolve(true);
-
-    slack.chat
-      .update({
-        channel: entry.channelId,
-        ts: entry.messageTs,
-        text: "💻 Already approved via CLI",
-        blocks: [
-          {
-            type: "section",
-            text: { type: "mrkdwn", text: "💻 *Already approved via CLI*" },
-          },
-        ],
-      })
-      .catch((err: unknown) =>
-        console.error(`Failed to update CLI-approved message: ${err}`)
-      );
-    return;
-  }
-
   const approved = decision === "approve";
   const userName: string = payload.user?.name ?? "someone";
-  const statusText = approved
-    ? `✅ *Approved* by @${userName}`
-    : `❌ *Denied* by @${userName}`;
 
   slack.chat
     .update({
       channel: entry.channelId,
       ts: entry.messageTs,
-      text: approved
-        ? `✅ Approved by @${userName}`
-        : `❌ Denied by @${userName}`,
+      text: approved ? `✅ Approved by @${userName}` : `❌ Denied by @${userName}`,
       blocks: [
         {
           type: "section",
-          text: { type: "mrkdwn", text: statusText },
+          text: {
+            type: "mrkdwn",
+            text: approved ? `✅ *Approved* by @${userName}` : `❌ *Denied* by @${userName}`,
+          },
         },
       ],
     })

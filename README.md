@@ -95,7 +95,7 @@ Add this to your Claude Code [hooks configuration](https://docs.anthropic.com/en
     "PermissionRequest": [
       {
         "type": "http",
-        "url": "http://localhost:3456/permission-request",
+        "url": "http://<your-ngrok-url>/permission-request",
         "headers": {
           "Authorization": "Bearer <your-approval-secret>"
         }
