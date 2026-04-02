@@ -12,7 +12,21 @@ A lightweight server that routes [Claude Code](https://docs.anthropic.com/en/doc
 4. The server responds to Claude Code with the decision.
 5. If no one responds within the timeout (default 5 minutes), the request is auto-denied.
 
-## Prerequisites
+## Quick Setup
+
+First clone the repo and start Claude Code from inside the repo root:
+```bash
+git clone https://github.com/mdw87/claude-slack-approval.git
+cd claude-slack-approval && claude
+```
+
+Then once in a Claude Code session, run `/setup-slack-auth-bot` — Claude will walk you through the entire setup interactively.
+
+---
+
+## Manual Setup
+
+### Prerequisites
 
 - **Node.js** 18+
 - A **Slack App** (setup instructions below)
